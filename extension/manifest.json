@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "抖音 B站动态助手",
+  "version": "0.1.0",
+  "description": "在抖音博主主页一键查看其关联 B 站账号的最新动态，面板采用抖音深色风格。",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "cookies",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://www.douyin.com/*",
+    "https://api.bilibili.com/*",
+    "https://www.bilibili.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.douyin.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "bilibili_api_headers",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
+}
