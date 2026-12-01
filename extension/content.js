@@ -53,7 +53,10 @@
       transform: translateX(100%);
       transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, visibility 0s linear 0.3s;
       overflow: hidden;
+      pointer-events: auto;
+      overscroll-behavior: contain;
     }
+    .drawer:not(.open) { pointer-events: none; }
     .drawer.open {
       visibility: visible;
       opacity: 1;
@@ -100,6 +103,7 @@
     .body {
       flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 14px 16px 20px;
       scrollbar-width: thin; scrollbar-color: #3a3c4a transparent;
+      overscroll-behavior: contain;
     }
     .body::-webkit-scrollbar { width: 6px; }
     .body::-webkit-scrollbar-thumb { background: #3a3c4a; border-radius: 3px; }
@@ -287,7 +291,7 @@
         <div class="head-top">
           <div class="brand">
             <span class="brand-icon">${ICON.tv}</span>
-            <span>B站动态</span>
+            <span>Bilibili</span>
           </div>
           <div class="spacer"></div>
           <button class="icon-btn" id="refreshBtn" type="button" title="刷新" aria-label="刷新" hidden>${ICON.refresh}</button>
@@ -493,7 +497,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = BTN_ID;
-    btn.textContent = 'B站动态';
+    btn.textContent = 'Bilibili';
     btn.title = '查看该博主关联的 B 站动态';
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', 'false');
@@ -524,7 +528,7 @@
     btn.type = 'button';
     btn.id = FLOAT_BTN_ID;
     btn.setAttribute('aria-haspopup', 'dialog');
-    btn.innerHTML = `${ICON.tv}<span>B站动态</span>`;
+    btn.innerHTML = `${ICON.tv}<span>Bilibili</span>`;
     btn.style.cssText = [
       'position:fixed',
       'right:24px',
@@ -724,6 +728,17 @@
     shadow.append(style, wrapper);
 
     document.documentElement.appendChild(host);
+
+    // 抽屉是非模态浮层：只拦截发生在抽屉内部的事件，避免抖音的全局监听器响应
+    const boundaryEvents = [
+      'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick',
+      'contextmenu', 'wheel', 'touchstart', 'touchmove'
+    ];
+    for (const type of boundaryEvents) {
+      host.addEventListener(type, (event) => event.stopPropagation(), {
+        passive: type === 'wheel' || type === 'touchmove'
+      });
+    }
 
     ui = {
       host,
