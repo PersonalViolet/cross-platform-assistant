@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "跨平台助手",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "为平台如抖音平台提供跨平台功能，目前支持在抖音网页端博主主页一键查看其关联 B 站账号的最新动态。",
   "icons": {
     "16": "icons/icon-16.png",

@@ -1,5 +1,7 @@
 .vscode
+node_modules/
 dist/
-extension/_metadata
-scripts
+.npm-cache/
+.pnpm-store/
 CHROMEWEBSTORE.md
+debug.log

@@ -1,0 +1,25 @@
+{
+  "name": "cross-platform-assistant",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome / Edge MV3 扩展：在抖音博主主页查看手动关联的 B 站账号动态（Vue 3 + Vite）",
+  "scripts": {
+    "dev": "node scripts/build.mjs --watch",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test \"tests/*.test.js\"",
+    "verify": "node scripts/verify.mjs",
+    "zip": "node scripts/build.mjs && powershell -ExecutionPolicy Bypass -File scripts/package.ps1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.1"
+  }
+}
