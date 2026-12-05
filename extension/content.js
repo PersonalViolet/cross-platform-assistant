@@ -4,12 +4,10 @@
   if (window.__dyBiliExtensionLoaded) return;
   window.__dyBiliExtensionLoaded = true;
 
-  const BTN_ID = 'dy-bili-open-btn';
   const FLOAT_BTN_ID = 'dy-bili-floating-btn';
   const HOST_ID = 'dy-bili-panel-host';
   const MAP_KEY = 'dyBiliMap';
   const PROFILE_RE = /^\/user\/([^/?#]+)/;
-  const FLOAT_DELAY_MS = 6000;
 
   const ICON = {
     tv: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 4l3.5 4 3.5-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.6 12.1l3.6 1.9-3.6 1.9v-3.8z" fill="currentColor"/></svg>`,
@@ -326,12 +324,10 @@
     loading: false,
     loadingMore: false,
     loadedSecUid: null,
-    reqSeq: 0,
-    profileSince: 0
+    reqSeq: 0
   };
 
   let ui = null;
-  let floatTimer = null;
   let lastHref = location.href;
 
   // -------------------------------------------------------------------------
@@ -443,85 +439,8 @@
   }
 
   // -------------------------------------------------------------------------
-  // 注入入口按钮
+  // 注入浮动入口
   // -------------------------------------------------------------------------
-
-  function inlineButtonCss() {
-    return [
-      'display:inline-flex',
-      'align-items:center',
-      'justify-content:center',
-      'height:33px',
-      'min-width:88px',
-      'padding:0 16px',
-      'margin:0 8px 0 0',
-      'border:0',
-      'border-radius:12px',
-      'background:rgba(255,255,255,0.35)',
-      'color:#fff',
-      'font-family:inherit',
-      'font-size:14px',
-      'font-weight:500',
-      'line-height:1',
-      'letter-spacing:0',
-      'cursor:pointer',
-      'white-space:nowrap',
-      'flex:0 0 auto',
-      'position:relative',
-      'overflow:visible',
-      'box-sizing:border-box',
-      'vertical-align:middle',
-      'transition:background .2s ease, transform .1s ease'
-    ].join(';');
-  }
-
-  function createDot() {
-    const dot = document.createElement('span');
-    dot.className = 'dy-bili-map-dot';
-    dot.style.cssText = [
-      'position:absolute',
-      'top:5px',
-      'right:9px',
-      'width:6px',
-      'height:6px',
-      'border-radius:50%',
-      'background:#fe2c55',
-      'box-shadow:0 0 0 2px rgba(22,24,35,.55)',
-      'display:none',
-      'pointer-events:none'
-    ].join(';');
-    return dot;
-  }
-
-  function createInlineButton() {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = BTN_ID;
-    btn.textContent = 'Bilibili';
-    btn.title = '查看该博主关联的 B 站动态';
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.setAttribute('aria-expanded', 'false');
-    btn.style.cssText = inlineButtonCss();
-    btn.appendChild(createDot());
-    btn.addEventListener('mouseenter', () => {
-      btn.style.background = 'rgba(255,255,255,0.48)';
-    });
-    btn.addEventListener('mouseleave', () => {
-      btn.style.background = 'rgba(255,255,255,0.35)';
-    });
-    btn.addEventListener('mousedown', () => {
-      btn.style.transform = 'scale(0.97)';
-    });
-    btn.addEventListener('mouseup', () => {
-      btn.style.transform = '';
-    });
-    btn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openPanel();
-    });
-    return btn;
-  }
 
   function createFloatingButton() {
     const btn = document.createElement('button');
@@ -566,95 +485,15 @@
     return btn;
   }
 
-  function findAnchorRow() {
-    const infos = Array.from(document.querySelectorAll('[data-e2e="user-info"]'));
-    const visibleInfos = infos.filter((node) => node.getBoundingClientRect().width > 0);
-    const scopes = visibleInfos.length ? visibleInfos : infos;
-
-    // 未关注/自己的主页等情况下没有关注按钮，回退到同一头部里的操作按钮
-    const texts = new Set(['私信', '关注', '已关注', '回关', '编辑资料']);
-
-    for (const scope of scopes) {
-      const followButtons = Array.from(
-        scope.querySelectorAll('button[data-e2e="user-info-follow-btn"]')
-      );
-      const follow = followButtons.find((button) => button.getBoundingClientRect().width > 0);
-      if (follow?.parentElement) return follow.parentElement;
-
-      const buttons = Array.from(scope.querySelectorAll('button'));
-      for (const button of buttons) {
-        if (texts.has(button.textContent.trim()) && button.getBoundingClientRect().width > 0) {
-          const row = button.parentElement;
-          if (row && row.querySelectorAll('button').length >= 1) return row;
-        }
-      }
-    }
-    return null;
-  }
-
-  function removeFloating() {
+  function removeFloatingButton() {
     document.getElementById(FLOAT_BTN_ID)?.remove();
-    if (floatTimer) {
-      clearTimeout(floatTimer);
-      floatTimer = null;
-    }
   }
 
-  function removeAllButtons() {
-    document.getElementById(BTN_ID)?.remove();
-    removeFloating();
-  }
-
-  function updateInjectedButtonState() {
-    const dot = document.querySelector(`#${BTN_ID} .dy-bili-map-dot`);
-    if (dot) dot.style.display = state.mapping ? 'block' : 'none';
-    const btn = document.getElementById(BTN_ID);
-    if (btn) btn.style.background = 'rgba(255,255,255,0.35)';
-  }
-
-  function injectInline(row) {
-    if (document.getElementById(BTN_ID)) return;
-    const btn = createInlineButton();
-    row.appendChild(btn);
-    updateInjectedButtonState();
-    requestAnimationFrame(() => {
-      if (!btn.isConnected) return;
-      const overflow = row.scrollWidth > row.clientWidth + 2;
-      if (overflow) {
-        btn.remove();
-        injectFloating();
-      }
-    });
-  }
-
-  function injectFloating() {
-    if (document.getElementById(FLOAT_BTN_ID) || document.getElementById(BTN_ID)) return;
-    const profile = getProfile();
-    if (!profile) return;
-    const btn = createFloatingButton();
-    document.body.appendChild(btn);
-  }
-
-  function tryInject() {
-    const profile = getProfile();
-    if (!profile) {
-      removeAllButtons();
-      return;
-    }
-
-    const row = findAnchorRow();
-    if (row) {
-      if (document.getElementById(BTN_ID)) return;
-      // 头部渲染较晚时可能先出现浮动入口，等真正锚点出现后换回内联按钮
-      removeFloating();
-      injectInline(row);
-      return;
-    }
-
-    if (document.getElementById(BTN_ID) || document.getElementById(FLOAT_BTN_ID)) return;
-    if (Date.now() - state.profileSince > FLOAT_DELAY_MS) {
-      injectFloating();
-    }
+  // 浮动入口固定在页面右下角，不依赖抖音头部的任何 DOM 结构
+  function ensureFloatingButton() {
+    if (!getProfile()) return;
+    if (document.getElementById(FLOAT_BTN_ID)) return;
+    document.body.appendChild(createFloatingButton());
   }
 
   function handleRouteChange() {
@@ -666,7 +505,7 @@
     if (!profile) {
       state.secUid = null;
       closePanel();
-      removeAllButtons();
+      removeFloatingButton();
       return;
     }
 
@@ -681,25 +520,9 @@
       state.hasMore = false;
       state.loadedSecUid = null;
       state.reqSeq += 1;
-      state.profileSince = Date.now();
-      removeAllButtons();
-      tryInject();
-      scheduleFallback();
-    } else {
-      tryInject();
     }
-  }
 
-  function scheduleFallback() {
-    removeFloating();
-    if (floatTimer) clearTimeout(floatTimer);
-    if (!getProfile()) return;
-    const secUid = state.secUid;
-    floatTimer = setTimeout(() => {
-      if (state.secUid === secUid && getProfile() && !document.getElementById(BTN_ID)) {
-        injectFloating();
-      }
-    }, FLOAT_DELAY_MS);
+    ensureFloatingButton();
   }
 
   // -------------------------------------------------------------------------
@@ -845,8 +668,6 @@
     const profile = getProfile();
     if (!profile) return;
 
-    const button = document.getElementById(BTN_ID);
-    if (button) button.setAttribute('aria-expanded', 'true');
     const floating = document.getElementById(FLOAT_BTN_ID);
     if (floating) floating.style.display = 'none';
 
@@ -861,7 +682,6 @@
     if (state.secUid !== profile.secUid) return;
 
     state.mapping = mapping;
-    updateInjectedButtonState();
 
     if (!mapping) {
       renderSetup();
@@ -881,8 +701,6 @@
     ui.drawer.classList.remove('open');
     ui.drawer.setAttribute('aria-hidden', 'true');
     closeLightbox();
-    const button = document.getElementById(BTN_ID);
-    if (button) button.setAttribute('aria-expanded', 'false');
     const floating = document.getElementById(FLOAT_BTN_ID);
     if (floating) floating.style.display = '';
     state.reqSeq += 1;
@@ -1359,7 +1177,6 @@
       state.offset = data.offset || '';
       state.hasMore = Boolean(data.hasMore);
       state.loadedSecUid = state.secUid;
-      updateInjectedButtonState();
 
       if (!state.items.length) renderEmpty();
       else renderList();
@@ -1382,7 +1199,6 @@
     state.offset = '';
     state.hasMore = false;
     state.loadedSecUid = null;
-    updateInjectedButtonState();
     renderSetup();
   }
 
@@ -1390,48 +1206,32 @@
   // 生命周期
   // -------------------------------------------------------------------------
 
-  function injectStylesForPage() {
-    // 页面级样式只用于给浮层按钮的 hover 提供兜底，按钮关键样式均为内联
-    if (document.getElementById('dy-bili-inline-style')) return;
-    const style = document.createElement('style');
-    style.id = 'dy-bili-inline-style';
-    style.textContent = '#dy-bili-open-btn:hover{background:rgba(255,255,255,.48)!important;}';
-    (document.head || document.documentElement).appendChild(style);
-  }
-
   function init() {
     if (!getProfile()) return;
 
     const profile = getProfile();
     state.secUid = profile.secUid;
     state.nickname = profile.nickname;
-    state.profileSince = Date.now();
 
-    injectStylesForPage();
-    tryInject();
-    scheduleFallback();
-
-    loadMapping(profile.secUid).then((mapping) => {
-      if (state.secUid !== profile.secUid) return;
-      state.mapping = mapping;
-      updateInjectedButtonState();
-    });
+    ensureFloatingButton();
 
     let injectTimer = null;
     const scheduleInject = () => {
       if (injectTimer) return;
       injectTimer = setTimeout(() => {
         injectTimer = null;
-        if (getProfile()) tryInject();
+        ensureFloatingButton();
       }, 200);
     };
 
+    // 抖音是 SPA：路由切换、页面重渲染都靠观察器 + 定时器兜底，
+    // 保证浮动入口一直存在且不会重复插入
     const observer = new MutationObserver(scheduleInject);
     observer.observe(document.documentElement, { childList: true, subtree: true });
 
     setInterval(() => {
       if (location.href !== lastHref) handleRouteChange();
-      if (getProfile()) tryInject();
+      ensureFloatingButton();
     }, 800);
   }
 
@@ -1447,14 +1247,6 @@
       closePanel();
     }
   }, true);
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes[MAP_KEY] || !state.secUid) return;
-    const nextMap = changes[MAP_KEY].newValue || {};
-    const next = nextMap[state.secUid]?.uid ? { uid: String(nextMap[state.secUid].uid) } : null;
-    state.mapping = next;
-    updateInjectedButtonState();
-  });
 
   init();
 })();

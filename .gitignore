@@ -1,0 +1,5 @@
+.vscode
+dist/
+extension/_metadata
+scripts
+CHROMEWEBSTORE.md
