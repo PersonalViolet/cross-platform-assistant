@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue';
 import PanelHeader from './PanelHeader.vue';
 import SetupView from './SetupView.vue';
+import LinksView from './LinksView.vue';
 import SkeletonView from './SkeletonView.vue';
 import StatusView from './StatusView.vue';
 import FeedView from './FeedView.vue';
@@ -33,6 +34,7 @@ watch(
     <div ref="bodyEl" class="body">
       <template v-if="state.isOpen">
         <SetupView v-if="state.phase === 'setup'" />
+        <LinksView v-else-if="state.phase === 'links'" />
         <SkeletonView v-else-if="state.phase === 'loading'" />
         <StatusView
           v-else-if="state.phase === 'empty'"
@@ -54,7 +56,7 @@ watch(
       </template>
     </div>
 
-    <footer class="foot">数据来自 B 站公开动态 · 仅保存在本机</footer>
+    <footer class="foot">关联与缓存仅存本机 · 动态来自 B 站公开接口</footer>
 
     <Lightbox v-if="state.lightboxSrc" :src="state.lightboxSrc" @close="closeLightbox" />
   </div>

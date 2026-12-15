@@ -1,6 +1,6 @@
 # 隐私政策 / Privacy Policy — 跨平台助手
 
-最后更新 / Last updated: 2026-12-01
+最后更新 / Last updated: 2026-12-06
 
 本隐私政策适用于 Chrome / Edge 扩展「跨平台助手」（下称“本扩展”）。
 This Privacy Policy applies to the Chrome / Edge extension "Cross-Platform Assistant" (the "Extension").
@@ -13,9 +13,9 @@ The Extension does not collect or transmit any personal data to the developer or
 
 ## 2. 本地保存的数据
 
-你为某位抖音博主设置的 B 站 UID 关联关系保存在浏览器扩展存储中，仅存在于本机，不会同步到云端，也不会发送给开发者。动态列表的短期缓存保存在浏览器会话内存中，关闭浏览器后自动清除。
+你为某位抖音博主设置的跨平台主页关联（B 站 UID，以及可选的小红书、微博、快手、知乎主页 ID）保存在浏览器扩展存储中，仅存在于本机，不会同步到云端，也不会发送给开发者。其他平台的主页 ID 只用于在面板和弹窗里生成跳转链接，本扩展不会请求这些平台的接口。动态列表的短期缓存保存在浏览器会话内存中，关闭浏览器后自动清除。
 
-The Douyin creator → Bilibili UID mappings you configure are stored in local extension storage on your device only. They are never synced or sent to the developer. Short-lived feed caches are kept in session memory and cleared when the browser closes.
+The cross-platform creator links you configure (a Bilibili UID, plus optional Xiaohongshu / Weibo / Kuaishou / Zhihu profile IDs) are stored in local extension storage on your device only. They are never synced or sent to the developer. The other platforms' profile IDs are only used to build jump links in the panel and popup; the Extension never calls their APIs. Short-lived feed caches are kept in session memory and cleared when the browser closes.
 
 ## 3. 与 Bilibili 的通信
 
@@ -37,9 +37,9 @@ Apart from the direct requests to `bilibili.com` described above, the Extension 
 
 ## 6. 数据保留与删除
 
-关联关系保存在本机，可在面板中「解除关联」逐条删除；卸载扩展或清除扩展数据会一次性删除全部本地数据。
+关联关系保存在本机，可在抖音面板中「解除关联」逐条删除，也可在扩展弹窗管理页删除或清除全部本地数据；卸载扩展会一次性删除全部本地数据。
 
-Mappings live on your device. You can delete them one by one via "解除关联" (unlink) in the panel, or remove all of them at once by uninstalling the Extension or clearing its data.
+Creator links live on your device. You can delete them one by one via "解除关联" (unlink) in the panel, or manage / delete them in the extension popup. Uninstalling the Extension removes all local data at once.
 
 ## 7. 政策变更
 

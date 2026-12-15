@@ -1,10 +1,19 @@
 <script setup>
 import { computed } from 'vue';
 import { ICONS } from '../lib/icons.js';
-import { closePanel, showSetup, refreshFeed, state } from '../composables/usePanel.js';
+import PlatformLinks from './PlatformLinks.vue';
+import { closePanel, refreshFeed, showLinks, showSetup, state } from '../composables/usePanel.js';
 
 const hasMapping = computed(() => Boolean(state.mapping));
 const showCreator = computed(() => hasMapping.value && state.phase !== 'setup');
+const showPlatforms = computed(
+  () => hasMapping.value && !['setup', 'links'].includes(state.phase)
+);
+
+function openSettings() {
+  if (hasMapping.value) showLinks();
+  else showSetup(false);
+}
 
 const uid = computed(() => state.mapping?.uid || '');
 const creatorName = computed(() => state.author?.name || `B站账号 · UID ${uid.value}`);
@@ -35,9 +44,9 @@ const spaceUrl = computed(() => `https://space.bilibili.com/${uid.value}`);
         v-if="hasMapping"
         class="icon-btn"
         type="button"
-        title="关联设置"
-        aria-label="关联设置"
-        @click="showSetup(true)"
+        title="平台关联"
+        aria-label="平台关联"
+        @click="openSettings"
         v-html="ICONS.link"
       />
       <button
@@ -56,6 +65,8 @@ const spaceUrl = computed(() => `https://space.bilibili.com/${uid.value}`);
         class="avatar"
         :src="state.author.face"
         alt=""
+        width="38"
+        height="38"
         referrerpolicy="no-referrer"
       >
       <div class="creator-info">
@@ -65,5 +76,7 @@ const spaceUrl = computed(() => `https://space.bilibili.com/${uid.value}`);
         </a>
       </div>
     </div>
+
+    <PlatformLinks v-if="showPlatforms" />
   </header>
 </template>

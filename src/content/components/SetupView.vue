@@ -33,7 +33,7 @@ async function onSubmit() {
     <h3>{{ state.editing ? '更换关联的 B 站账号' : '关联这位博主的 B 站账号' }}</h3>
     <p>
       抖音与 B 站的博主由你手动关联，扩展不会自动推测。为「{{ state.nickname }}」填入对应的 B
-      站 UID 即可。
+      站 UID 即可；保存后还能在面板顶部补充小红书、微博等主页链接。
     </p>
 
     <form class="uid-form" @submit.prevent="onSubmit">
@@ -71,7 +71,7 @@ async function onSubmit() {
 
     <button v-if="state.mapping" class="ghost" type="button" @click="backToList">返回动态列表</button>
     <button v-if="state.mapping" class="ghost setup-unlink" type="button" @click="unlinkAccount">
-      解除关联
+      解除全部关联
     </button>
   </div>
 </template>

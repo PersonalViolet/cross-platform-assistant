@@ -102,8 +102,19 @@ async function main() {
     }
   }
 
-  // 两个入口都必须是经典脚本：MV3 的 content_scripts 不支持 ESM
-  for (const file of ['content.js', 'background.js']) {
+  // 弹窗管理页
+  const popup = manifest.action?.default_popup;
+  if (!popup) {
+    fail('缺少 action.default_popup');
+  } else if (!(await exists(popup))) {
+    fail(`弹窗页面不存在：${popup}`);
+  } else {
+    const html = await readFile(path.join(dist, popup), 'utf8');
+    if (!html.includes('popup.js')) fail(`${popup} 未引用 popup.js`);
+  }
+
+  // 三个入口都必须是经典脚本：MV3 的 content_scripts 不支持 ESM
+  for (const file of ['content.js', 'background.js', 'popup.js']) {
     if (!(await exists(file))) {
       fail(`缺少构建产物：${file}`);
       continue;

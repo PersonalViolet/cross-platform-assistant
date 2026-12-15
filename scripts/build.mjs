@@ -21,7 +21,11 @@ const srcDir = path.join(root, 'src');
 const distDir = path.join(root, 'dist');
 const watch = process.argv.includes('--watch');
 
-const STATIC_FILES = ['manifest.json', 'rules.json'];
+const STATIC_FILES = [
+  { from: 'manifest.json', to: 'manifest.json' },
+  { from: 'rules.json', to: 'rules.json' },
+  { from: 'popup/popup.html', to: 'popup.html' }
+];
 const STATIC_DIRS = ['icons'];
 
 const TARGETS = [
@@ -34,6 +38,11 @@ const TARGETS = [
     entry: 'src/background/index.js',
     name: 'CrossPlatformAssistantBackground',
     fileName: 'background.js'
+  },
+  {
+    entry: 'src/popup/main.js',
+    name: 'CrossPlatformAssistantPopup',
+    fileName: 'popup.js'
   }
 ];
 
@@ -76,7 +85,7 @@ async function copyStatic() {
   await mkdir(distDir, { recursive: true });
 
   for (const file of STATIC_FILES) {
-    await cp(path.join(srcDir, file), path.join(distDir, file));
+    await cp(path.join(srcDir, file.from), path.join(distDir, file.to));
   }
   for (const dir of STATIC_DIRS) {
     await cp(path.join(srcDir, dir), path.join(distDir, dir), { recursive: true });

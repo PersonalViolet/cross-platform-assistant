@@ -11,6 +11,8 @@ defineProps({
       class="article-cover"
       :src="article.cover"
       alt=""
+      width="800"
+      height="420"
       decoding="async"
       referrerpolicy="no-referrer"
     >

@@ -321,6 +321,63 @@
 }
 .lightbox-close:hover { background: rgba(255, 255, 255, 0.22); }
 
+/* ---------------------------------------------------------------------------
+ * 平台名片 / 平台关联编辑
+ * ------------------------------------------------------------------------- */
+.platforms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.platform-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04); color: #c3c7d3;
+  font-family: inherit; font-size: 11px; line-height: 1; text-decoration: none;
+  cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.platform-chip:hover {
+  color: #fff; border-color: rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.08);
+}
+.platform-chip.active {
+  color: #fff; border-color: rgba(0, 161, 214, 0.55); background: rgba(0, 161, 214, 0.12);
+}
+.platform-dot {
+  width: 17px; height: 17px; flex: 0 0 auto; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; font-size: 9px; font-weight: 700;
+  line-height: 1;
+}
+.platform-add { padding: 0 9px; color: var(--muted); border-style: dashed; }
+.platform-plus { font-size: 13px; line-height: 1; }
+
+.links { padding: 18px 2px 8px; }
+.links h3 { font-size: 17px; font-weight: 600; color: var(--text); margin: 0 0 8px; }
+.links > p { font-size: 13px; line-height: 1.75; color: var(--muted); margin: 0 0 14px; }
+.links-current {
+  display: flex; align-items: center; gap: 9px; padding: 10px 11px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+}
+.links-current .platform-dot { width: 24px; height: 24px; border-radius: 8px; font-size: 11px; }
+.links-current-info { min-width: 0; }
+.links-current-name { font-size: 13px; color: var(--text); }
+.links-current .creator-link { max-width: 100%; }
+.link-rows { margin-top: 14px; }
+.link-row { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 11px; }
+.link-row > .platform-dot {
+  width: 24px; height: 24px; border-radius: 8px; font-size: 11px; margin-top: 20px;
+}
+.link-field { flex: 1 1 auto; min-width: 0; }
+.link-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.link-field label em { font-style: normal; color: #7f9fd8; margin-left: 5px; font-size: 11px; }
+.link-input {
+  width: 100%; height: 38px; border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: #0f1018; color: #fff;
+  padding: 0 11px; font-size: 13px; font-family: inherit; outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.link-input::placeholder { color: #5f6470; }
+.link-input:focus { border-color: rgba(254, 44, 85, 0.6); box-shadow: 0 0 0 3px rgba(254, 44, 85, 0.1); }
+.link-row.bad .link-input { border-color: rgba(254, 44, 85, 0.65); }
+.links-actions { display: flex; gap: 8px; margin-top: 16px; }
+.links-actions .primary { flex: 1 1 auto; }
+.links-actions .ghost { flex: 0 0 auto; height: 42px; margin-top: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .drawer, .drawer.open { transition: none; }
   .sk-line { animation: none; }

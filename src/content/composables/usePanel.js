@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
+import { EDITABLE_PLATFORMS } from '../../shared/platforms.js';
+import { deleteMapping, loadMapping, saveEntry, saveMapping } from '../../shared/links.js';
 import { describeError, friendlyMessage, requestFeed, FeedError, UID_RE } from '../lib/messaging.js';
-import { deleteMapping, loadMapping, saveMapping } from '../lib/storage.js';
 
 /**
  * 面板的唯一状态源。
@@ -17,6 +18,9 @@ export const state = reactive({
   phase: 'idle',
   editing: false,
   mapping: null,
+  links: {},
+  linkError: '',
+  linkErrorKey: '',
   author: null,
   items: [],
   offset: '',
@@ -37,6 +41,9 @@ function resetFeed() {
   state.phase = 'idle';
   state.editing = false;
   state.mapping = null;
+  state.links = {};
+  state.linkError = '';
+  state.linkErrorKey = '';
   state.author = null;
   state.items = [];
   state.offset = '';
@@ -80,6 +87,24 @@ export function showSetup(editing = false) {
   state.editing = editing;
   state.setupError = '';
   state.moreError = '';
+  state.linkError = '';
+  state.linkErrorKey = '';
+  // 打开设置页时取消进行中的请求，避免旧响应把 phase 改回列表
+  seq += 1;
+  state.loading = false;
+  state.loadingMore = false;
+}
+
+/** 打开「平台关联」编辑页（B 站 UID + 其他平台主页）。 */
+export function showLinks() {
+  state.phase = 'links';
+  state.editing = true;
+  state.linkError = '';
+  state.linkErrorKey = '';
+  state.moreError = '';
+  seq += 1;
+  state.loading = false;
+  state.loadingMore = false;
 }
 
 export async function openPanel() {
@@ -92,12 +117,13 @@ export async function openPanel() {
   const mapping = await loadMapping(secUid);
   if (state.secUid !== secUid || !state.isOpen) return;
 
-  state.mapping = mapping;
-
   if (!mapping) {
     showSetup(false);
     return;
   }
+
+  state.mapping = { uid: mapping.uid };
+  state.links = { ...(mapping.links || {}) };
 
   if (state.loadedSecUid === secUid && state.items.length) {
     state.phase = 'list';
@@ -190,6 +216,11 @@ export async function refreshFeed() {
   await loadFeed({ force: true });
 }
 
+function displayNickname() {
+  const nickname = String(state.nickname || '').trim();
+  return nickname === '这位博主' ? '' : nickname;
+}
+
 /** @returns {Promise<boolean>} 是否保存成功 */
 export async function submitUid(rawUid) {
   const uid = String(rawUid ?? '').trim();
@@ -207,9 +238,10 @@ export async function submitUid(rawUid) {
     const data = await requestFeed(uid, '', true);
     if (state.secUid !== secUid) return false;
 
-    await saveMapping(secUid, uid);
+    await saveMapping(secUid, uid, displayNickname());
 
     state.mapping = { uid };
+    state.links = { ...state.links, bilibili: uid };
     state.author = data.author || null;
     state.items = data.items;
     state.offset = data.offset || '';
@@ -224,12 +256,88 @@ export async function submitUid(rawUid) {
   }
 }
 
+/**
+ * 保存「平台关联」编辑页的全部字段。
+ * B 站 UID 是动态来源，必填；其他平台留空即删除该条链接。
+ * @param {Record<string, string>} values
+ * @returns {Promise<boolean>}
+ */
+export async function submitLinks(values) {
+  const secUid = state.secUid;
+  if (!secUid) return false;
+
+  state.linkError = '';
+  state.linkErrorKey = '';
+
+  const platforms = {};
+  for (const platform of EDITABLE_PLATFORMS) {
+    const raw = String(values?.[platform.id] ?? '').trim();
+
+    if (!raw) {
+      if (platform.id === 'bilibili') {
+        state.linkError = 'B 站 UID 是查看动态的必填项，请填写，或点下方「解除全部关联」。';
+        state.linkErrorKey = platform.id;
+        return false;
+      }
+      continue;
+    }
+
+    const parsed = platform.parse(raw);
+    if (!parsed) {
+      state.linkError = `${platform.name}：${platform.invalidHint}`;
+      state.linkErrorKey = platform.id;
+      return false;
+    }
+
+    platforms[platform.id] = parsed;
+  }
+
+  const previousUid = state.mapping?.uid || '';
+  const nextUid = platforms.bilibili;
+  const uidChanged = nextUid !== previousUid;
+
+  try {
+    // 换 B 站账号时先确认账号存在，避免把错误 UID 写进存储
+    const data = uidChanged ? await requestFeed(nextUid, '', true) : null;
+    if (state.secUid !== secUid) return false;
+
+    await saveEntry(secUid, { nickname: displayNickname(), platforms });
+    if (state.secUid !== secUid) return false;
+
+    state.links = { ...platforms };
+    state.mapping = { uid: nextUid };
+    state.editing = false;
+
+    if (data) {
+      state.author = data.author || null;
+      state.items = data.items;
+      state.offset = data.offset || '';
+      state.hasMore = Boolean(data.hasMore);
+      state.loadedSecUid = secUid;
+    }
+
+    if (uidChanged) {
+      state.phase = state.items.length ? 'list' : 'empty';
+    } else {
+      await backToList();
+    }
+    return true;
+  } catch (error) {
+    if (state.secUid === secUid) {
+      state.linkError = describeError(error);
+      state.linkErrorKey = 'bilibili';
+    }
+    return false;
+  }
+}
+
 export async function unlinkAccount() {
   if (!state.secUid) return;
 
   await deleteMapping(state.secUid);
 
   state.mapping = null;
+  state.links = {};
   state.author = null;
   state.items = [];
   state.offset = '';

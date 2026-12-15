@@ -10,7 +10,15 @@ defineProps({
 <template>
   <a class="video" :href="video.url || '#'" target="_blank" rel="noopener noreferrer">
     <div class="video-cover">
-      <img v-if="video.cover" :src="video.cover" alt="" decoding="async" referrerpolicy="no-referrer">
+      <img
+        v-if="video.cover"
+        :src="video.cover"
+        alt=""
+        width="640"
+        height="360"
+        decoding="async"
+        referrerpolicy="no-referrer"
+      >
       <span v-if="live" class="live-badge">{{ video.status || '直播' }}</span>
       <template v-else>
         <div class="play">

@@ -20,15 +20,49 @@ const port = Number(process.env.PORT || 45999);
 
 const fixtures = createFixtures();
 
+const popupSeed = {
+  dyBiliMap: {
+    MS4wLjABAAAA_demo_creator: {
+      nickname: '测试博主',
+      updatedAt: Date.now(),
+      platforms: {
+        bilibili: { id: '546195', updatedAt: Date.now() },
+        xiaohongshu: { id: '5f8a9c0d1e2b3a4c5d6e7f80', updatedAt: Date.now() },
+        weibo: { id: '1234567890', updatedAt: Date.now() }
+      }
+    },
+    MS4wLjABAAAA_legacy_creator: {
+      uid: '777777',
+      updatedAt: Date.now() - 86_400_000
+    }
+  }
+};
+
 const chromeStub = `
   window.__MOCK_FIXTURES__ = ${JSON.stringify(fixtures)};
 
   (function () {
-    const linked = new URLSearchParams(location.search).has('linked');
-    const presetUid = new URLSearchParams(location.search).get('uid') || '546195';
+    const params = new URLSearchParams(location.search);
+    const linked = params.has('linked');
+    const multi = params.has('multi');
+    const presetUid = params.get('uid') || '546195';
     const secUid = (location.pathname.match(/^\\/user\\/([^/?#]+)/) || [])[1] || '';
     const store = {};
-    if (linked && secUid) store.dyBiliMap = { [secUid]: { uid: presetUid, updatedAt: Date.now() } };
+    if (linked && secUid) {
+      store.dyBiliMap = multi
+        ? {
+            [secUid]: {
+              nickname: '测试博主',
+              updatedAt: Date.now(),
+              platforms: {
+                bilibili: { id: presetUid, updatedAt: Date.now() },
+                xiaohongshu: { id: '5f8a9c0d1e2b3a4c5d6e7f80', updatedAt: Date.now() },
+                weibo: { id: '1234567890', updatedAt: Date.now() }
+              }
+            }
+          }
+        : { [secUid]: { uid: presetUid, updatedAt: Date.now() } };
+    }
 
     const clone = (value) => JSON.parse(JSON.stringify(value));
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -123,6 +157,7 @@ const harnessHtml = `<!doctype html>
     <button type="button" id="switchProfile">切换到另一个博主</button>
     <button type="button" id="leaveProfile">离开博主主页</button>
     <button type="button" id="resetLink">清空关联</button>
+    <button type="button" id="openPopup">打开管理页</button>
   </div>
 
   <main>
@@ -145,7 +180,7 @@ const harnessHtml = `<!doctype html>
 
     <p class="note">
       这是一张本地假页面，用来验证扩展的浮动入口、抽屉、加载更多与关联流程。<br>
-      地址加 ?linked=1 可模拟「已经关联过 B 站账号」的状态。
+      地址加 ?linked=1 可模拟「已经关联过 B 站账号」；再加 &multi=1 可预览多平台名片。
     </p>
   </main>
 
@@ -165,8 +200,39 @@ const harnessHtml = `<!doctype html>
       window.__MOCK_STORE__.dyBiliMap = {};
       location.href = '/user/testuser';
     });
+    document.getElementById('openPopup').addEventListener('click', () => {
+      location.href = '/popup';
+    });
   </script>
   <script src="/asset/content.js"></script>
+</body>
+</html>`;
+
+const popupHtml = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<title>跨平台助手 · 管理页预览</title>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  (function () {
+    const store = ${JSON.stringify(popupSeed)};
+    const clone = (value) => JSON.parse(JSON.stringify(value));
+    window.chrome = {
+      storage: {
+        local: {
+          get: async (key) => (key in store ? { [key]: clone(store[key]) } : {}),
+          set: async (patch) => { Object.assign(store, clone(patch)); }
+        }
+      }
+    };
+    window.__MOCK_STORE__ = store;
+  })();
+</script>
+<script src="/asset/popup.js"></script>
 </body>
 </html>`;
 
@@ -174,8 +240,9 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || '127.0.0.1'}`);
 
   try {
-    if (url.pathname === '/asset/content.js') {
-      const code = await readFile(path.join(distDir, 'content.js'), 'utf8');
+    if (url.pathname === '/asset/content.js' || url.pathname === '/asset/popup.js') {
+      const file = url.pathname.endsWith('content.js') ? 'content.js' : 'popup.js';
+      const code = await readFile(path.join(distDir, file), 'utf8');
       response.writeHead(200, {
         'Content-Type': 'text/javascript; charset=utf-8',
         'Cache-Control': 'no-store'
@@ -190,6 +257,15 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    if (url.pathname === '/popup') {
+      response.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      response.end(popupHtml);
+      return;
+    }
+
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store'
@@ -197,11 +273,13 @@ const server = createServer(async (request, response) => {
     response.end(harnessHtml);
   } catch (error) {
     response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end(`预览失败：${error.message}\n\n请先运行 npm run build 生成 dist/content.js`);
+    response.end(`预览失败：${error.message}\n\n请先运行 npm run build 生成 dist/`);
   }
 });
 
 server.listen(port, '127.0.0.1', () => {
   console.log(`预览地址（已关联）： http://127.0.0.1:${port}/user/testuser?linked=1`);
+  console.log(`预览地址（多平台）： http://127.0.0.1:${port}/user/testuser?linked=1&multi=1`);
   console.log(`预览地址（未关联）： http://127.0.0.1:${port}/user/testuser`);
+  console.log(`管理页预览：         http://127.0.0.1:${port}/popup`);
 });
