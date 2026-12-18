@@ -3,14 +3,6 @@
  * 状态页和骨架屏样式，只在这里添加弹幕列表相关样式。
  */
 
-.dm-entry {
-  bottom: 152px;
-  background: linear-gradient(135deg, #0077b6, #00a1d6);
-  box-shadow: 0 10px 28px rgba(0, 161, 214, 0.4);
-}
-.dm-entry:hover {
-  box-shadow: 0 14px 32px rgba(0, 161, 214, 0.5);
-}
 .drawer.dm-drawer {
   --red: #00a1d6;
   --red-soft: rgba(0, 161, 214, 0.12);

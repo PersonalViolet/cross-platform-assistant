@@ -303,7 +303,7 @@ const popupHtml = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <title>跨平台助手 · 管理页预览</title>
 </head>
 <body>

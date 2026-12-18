@@ -3,7 +3,7 @@ import App from './App.vue';
 import panelCss from '../content/styles/panel.css?inline';
 import danmakuCss from './styles.css?inline';
 import { getDanmakuContext } from '../shared/danmaku.js';
-import { setContext } from './composables/useDanmaku.js';
+import { openPanel, setContext } from './composables/useDanmaku.js';
 
 /**
  * 弹幕发送者内容脚本入口。
@@ -82,6 +82,13 @@ function boot() {
     }
     mount();
   }
+
+  chrome.runtime?.onMessage?.addListener((message, _sender, reply) => {
+    if (message?.type !== 'danmaku:open') return;
+    sync();
+    if (app) openPanel();
+    reply({ ok: Boolean(app) });
+  });
 
   setInterval(sync, 600);
   sync();

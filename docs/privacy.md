@@ -25,7 +25,7 @@ When you open the panel, the Extension sends requests directly to `api.bilibili.
 
 ## 4. 与抖音的交互
 
-本扩展在抖音博主主页显示跨平台动态入口；在抖音视频页显示「弹幕发送者」入口。弹幕功能会在页面内只读旁路读取抖音页面自身请求的弹幕接口响应（包含弹幕文本、出现时间与发送者的数字用户 ID），仅在当前页面的扩展面板中展示，不会修改页面请求，也不会把弹幕数据上传到任何服务器。当你点击「查看用户」时，扩展会使用页面自身的登录态向抖音请求该数字 ID 对应的公开用户资料（昵称、头像、sec_uid），用于生成主页链接。捕获的弹幕只保存在当前页面的内存里，离开页面或刷新后清除。
+本扩展在抖音博主主页显示跨平台动态入口；在抖音视频页显示弹幕查询功能。弹幕功能会在页面内只读旁路读取抖音页面自身请求的弹幕接口响应（包含弹幕文本、出现时间与发送者的数字用户 ID），仅在当前页面的扩展面板中展示，不会修改页面请求，也不会把弹幕数据上传到任何服务器。当你点击「查看用户」时，扩展会使用页面自身的登录态向抖音请求该数字 ID 对应的公开用户资料（昵称、头像、sec_uid），用于生成主页链接。捕获的弹幕只保存在当前页面的内存里，离开页面或刷新后清除。
 
 The Extension displays the cross-platform feed entry on Douyin creator profile pages, and the "danmaku sender" entry on Douyin video pages. The danmaku feature passively reads (read-only) the responses of the page's own danmaku API requests, including danmaku text, timing, and the sender's numeric user ID. It only displays them in the in-page Extension panel, never modifies page requests, and never uploads danmaku data to any server. Captured danmaku live only in page memory and are cleared when the page is refreshed or left.
 

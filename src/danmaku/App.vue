@@ -9,7 +9,6 @@ import {
   hideHover,
   keepHover,
   openPickedCandidate,
-  openPanel,
   picker,
   refreshDanmaku,
   scheduleHideHover,
@@ -146,7 +145,7 @@ function itemKey(item) {
 }
 
 function handleKeydown(event) {
-  if (event.key !== 'Escape' || !state.isOpen) return;
+  if (event.key !== 'Escape' || (!state.isOpen && !picker.open)) return;
   if (picker.open) {
     event.stopPropagation();
     closePicker();
@@ -195,17 +194,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button
-    v-if="state.context && !state.isOpen"
-    class="float-entry dm-entry"
-    type="button"
-    aria-haspopup="dialog"
-    @click="openPanel"
-  >
-    <span v-html="ICONS.danmaku" />
-    <span>弹幕发送者</span>
-  </button>
-
   <div
     class="drawer dm-drawer"
     :class="{ open: state.isOpen }"

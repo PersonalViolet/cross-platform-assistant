@@ -10,6 +10,38 @@ import {
 } from '../shared/links.js';
 import EditorForm from './EditorForm.vue';
 
+import { getDanmakuContext } from '../shared/danmaku.js';
+
+const themes = [
+  { id: 'light', label: '浅色', path: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0' },
+  { id: 'system', label: '跟随系统', path: 'M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M12 16v4m-4 0h8' },
+  { id: 'dark', label: '深色', path: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z' }
+];
+const theme = ref('system');
+function applyTheme(id) {
+  theme.value = id;
+  document.documentElement.style.colorScheme = id === 'system' ? 'light dark' : id;
+  localStorage.setItem('popup-theme', id);
+}
+const savedTheme = localStorage.getItem('popup-theme');
+if (themes.some(option => option.id === savedTheme)) applyTheme(savedTheme);
+
+const videoTab = ref(null);
+onMounted(async () => {
+  if (!chrome.tabs?.query) return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.url && getDanmakuContext(tab.url)) videoTab.value = tab.id;
+});
+async function openDanmaku() {
+  try {
+    const reply = await chrome.tabs.sendMessage(videoTab.value, { type: 'danmaku:open' });
+    if (reply?.ok) return window.close();
+  } catch {
+    // A tab opened before the extension update needs to be refreshed.
+  }
+  showToast('请刷新视频页后重试');
+}
+
 const entries = ref([]);
 const loading = ref(true);
 const query = ref('');
@@ -239,13 +271,16 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="toolbar">
+      <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+      </svg>
       <input
         id="popup-search"
         v-model="query"
         class="search"
         name="search"
         type="search"
-        placeholder="搜索昵称 / sec_uid / 平台账号"
+        placeholder="搜索昵称、ID 或平台账号"
         aria-label="搜索关联"
       >
       <button class="add-btn" type="button" @click="startAdd">+ 添加</button>
@@ -330,7 +365,20 @@ onBeforeUnmount(() => {
       </ul>
     </main>
 
-    <footer class="footer">关联数据只保存在本机 · 不上传服务器</footer>
+    <footer class="footer">
+      <button v-if="videoTab !== null" class="tbtn" type="button" @click="openDanmaku">打开弹幕列表</button>
+      <span v-else>关联数据仅保存在本机</span>
+      <div class="themes" role="group" aria-label="外观">
+        <button v-for="option in themes" :key="option.id" type="button"
+          :aria-label="option.label" :title="option.label" :aria-pressed="theme === option.id"
+          @click="applyTheme(option.id)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path :d="option.path"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
     <div v-if="toast" class="toast">{{ toast }}</div>
   </div>
 </template>
