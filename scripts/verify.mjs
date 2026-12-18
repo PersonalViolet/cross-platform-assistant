@@ -113,8 +113,8 @@ async function main() {
     if (!html.includes('popup.js')) fail(`${popup} 未引用 popup.js`);
   }
 
-  // 三个入口都必须是经典脚本：MV3 的 content_scripts 不支持 ESM
-  for (const file of ['content.js', 'background.js', 'popup.js']) {
+  // 所有入口都必须是经典脚本：MV3 的 content_scripts 不支持 ESM
+  for (const file of ['content.js', 'danmaku.js', 'danmaku-hook.js', 'background.js', 'popup.js']) {
     if (!(await exists(file))) {
       fail(`缺少构建产物：${file}`);
       continue;

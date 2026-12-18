@@ -215,8 +215,71 @@ function pageTwo() {
   };
 }
 
+function danmakuFixture() {
+  return {
+    platform: 'bilibili',
+    video: {
+      bvid: 'BV1xx411c7mD',
+      aid: '123',
+      cid: '456',
+      title: '本地预览：测试视频',
+      page: 1,
+      pages: 1,
+      duration: 700
+    },
+    items: [
+      {
+        id: 'd1',
+        content: '前方高能',
+        progress: 500,
+        mode: 1,
+        color: 16777215,
+        ctime: 1700000000,
+        midHash: '6939dc3c',
+        mid: '49546492',
+        senderKey: 'mid:49546492'
+      },
+      {
+        id: 'd2',
+        content: '这个发送者能被反查到 UID',
+        progress: 1500,
+        mode: 1,
+        color: 16777215,
+        ctime: 1700000100,
+        midHash: '6939dc3c',
+        mid: '49546492',
+        senderKey: 'mid:49546492'
+      },
+      {
+        id: 'd3',
+        content: '较新账号的 midHash 可能无法反查',
+        progress: 3200,
+        mode: 1,
+        color: 16777215,
+        ctime: 1700000200,
+        midHash: 'deadbeef',
+        mid: '',
+        senderKey: 'hash:deadbeef'
+      }
+    ],
+    total: 3
+  };
+}
+
 export function createFixtures() {
-  return { page1: pageOne(), page2: pageTwo() };
+  return {
+    page1: pageOne(),
+    page2: pageTwo(),
+    danmaku: danmakuFixture(),
+    biliUser: {
+      mid: '49546492',
+      name: '测试发送者',
+      face: AVATAR,
+      sign: '本地预览用弹幕发送者',
+      level: 5,
+      fans: 10
+    }
+  };
 }
 
 export { AVATAR };

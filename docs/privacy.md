@@ -1,6 +1,6 @@
 # 隐私政策 / Privacy Policy — 跨平台助手
 
-最后更新 / Last updated: 2026-12-06
+最后更新 / Last updated: 2026-12-15
 
 本隐私政策适用于 Chrome / Edge 扩展「跨平台助手」（下称“本扩展”）。
 This Privacy Policy applies to the Chrome / Edge extension "Cross-Platform Assistant" (the "Extension").
@@ -25,15 +25,15 @@ When you open the panel, the Extension sends requests directly to `api.bilibili.
 
 ## 4. 与抖音的交互
 
-本扩展仅在抖音博主主页显示一个浮动入口，不收集、不修改、也不转发抖音页面的任何内容。
+本扩展在抖音博主主页显示跨平台动态入口；在抖音视频页显示「弹幕发送者」入口。弹幕功能会在页面内只读旁路读取抖音页面自身请求的弹幕接口响应（包含弹幕文本、出现时间与发送者的数字用户 ID），仅在当前页面的扩展面板中展示，不会修改页面请求，也不会把弹幕数据上传到任何服务器。当你点击「查看用户」时，扩展会使用页面自身的登录态向抖音请求该数字 ID 对应的公开用户资料（昵称、头像、sec_uid），用于生成主页链接。捕获的弹幕只保存在当前页面的内存里，离开页面或刷新后清除。
 
-The Extension only displays a floating entry on Douyin creator profile pages. It does not collect, modify, or forward any Douyin page content.
+The Extension displays the cross-platform feed entry on Douyin creator profile pages, and the "danmaku sender" entry on Douyin video pages. The danmaku feature passively reads (read-only) the responses of the page's own danmaku API requests, including danmaku text, timing, and the sender's numeric user ID. It only displays them in the in-page Extension panel, never modifies page requests, and never uploads danmaku data to any server. Captured danmaku live only in page memory and are cleared when the page is refreshed or left.
 
 ## 5. 数据共享
 
-除上述直接发往 `bilibili.com` 的请求外，本扩展不与任何第三方共享数据，也不销售任何数据。
+除上述直接发往 `bilibili.com` 的请求、以及 B 站视频页的弹幕 / 用户名片请求外，本扩展不与任何第三方共享数据，也不销售任何数据。B 站视频页查看弹幕发送者时，扩展会向 `api.bilibili.com` 请求视频信息、弹幕分段，并在反查发送者时用候选 UID 请求用户名片接口确认账号是否存在；反查结果（UID、昵称、头像等公开资料）会缓存在本机 `chrome.storage.local`，可在卸载扩展时清除。
 
-Apart from the direct requests to `bilibili.com` described above, the Extension does not share or sell data to any third party.
+Apart from the direct requests to `bilibili.com` described above (including video info, danmaku segments, and sender cards on Bilibili video pages), the Extension does not share or sell data to any third party.
 
 ## 6. 数据保留与删除
 

@@ -72,6 +72,37 @@ const chromeStub = `
       getURL: (path) => path,
       sendMessage: async (message) => {
         await delay(220);
+        if (message.type === 'bili:danmaku') {
+          return { ok: true, data: clone(window.__MOCK_FIXTURES__.danmaku) };
+        }
+        if (message.type === 'bili:user-card') {
+          return { ok: true, data: clone(window.__MOCK_FIXTURES__.biliUser) };
+        }
+        if (message.type === 'bili:resolve-sender') {
+          if (message.midHash === '6939dc3c') {
+            const user = clone(window.__MOCK_FIXTURES__.biliUser);
+            return {
+              ok: true,
+              data: {
+                mid: user.mid,
+                name: user.name,
+                face: user.face,
+                sign: user.sign,
+                level: user.level,
+                fans: user.fans,
+                candidates: [{ mid: user.mid, name: user.name, face: user.face, sign: user.sign }],
+                ts: Date.now()
+              }
+            };
+          }
+          return {
+            ok: true,
+            data: { mid: '', name: '', face: '', sign: '', level: 0, fans: 0, candidates: [], ts: Date.now() }
+          };
+        }
+        if (message.type === 'cpa:open-tab') {
+          return { ok: true, data: { url: message.url } };
+        }
         const uid = String(message.uid || '');
         if (uid === '0') {
           return { ok: false, error: { kind: 'NOT_FOUND', message: '没有找到这个 B 站账号' } };
@@ -208,6 +239,66 @@ const harnessHtml = `<!doctype html>
 </body>
 </html>`;
 
+const danmakuHarnessHtml = (isDouyin) => `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>测试视频 - ${isDouyin ? '抖音' : '哔哩哔哩'}</title>
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #0d0e13;
+    color: #e8e9ee;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .topbar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px; border-bottom: 1px solid rgba(255,255,255,.07);
+    background: #12131a; position: sticky; top: 0; z-index: 5;
+  }
+  .logo { font-weight: 700; letter-spacing: .5px; }
+  .topbar .hint { font-size: 12px; color: #6b7080; }
+  .topbar .spacer { flex: 1; }
+  .topbar a { color: #9fb4ff; font-size: 12px; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 24px; }
+  .player {
+    aspect-ratio: 16 / 9; border-radius: 12px;
+    background: radial-gradient(circle at 30% 30%, #243, #0d0e13 70%);
+    border: 1px solid rgba(255,255,255,.07);
+    display: grid; place-items: center; color: #596074; font-size: 15px;
+  }
+  .note { margin-top: 22px; font-size: 12px; color: #5b6070; line-height: 1.8; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="logo">${isDouyin ? '抖音' : '哔哩哔哩'}</span>
+    <span class="hint">本地预览环境 · 弹幕发送者面板</span>
+    <span class="spacer"></span>
+    <a href="/video/123456789">抖音视频预览</a>
+    <a href="/video/BV1xx411c7mD">B站视频预览</a>
+  </div>
+  <main>
+    <div class="player">${isDouyin ? '抖音视频预览' : 'B站视频预览'}（假页面）</div>
+    <p class="note">
+      右下角会出现「弹幕发送者」入口。${isDouyin
+        ? '页面脚本会模拟调用 /aweme/v1/web/danmaku/get_v2/，主世界 hook 捕获响应后交给面板。'
+        : '面板通过后台消息读取 mock 的 B 站弹幕数据。'}
+    </p>
+  </main>
+  <script>${chromeStub}</script>
+  <script src="/asset/danmaku-hook.js"></script>
+  ${isDouyin ? `<script>
+    setTimeout(() => {
+      fetch('/aweme/v1/web/danmaku/get_v2/?aweme_id=123456789&item_id=123456789&offset=0')
+        .catch(() => {});
+    }, 350);
+  </script>` : ''}
+  <script src="/asset/danmaku.js"></script>
+</body>
+</html>`;
+
 const popupHtml = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -240,8 +331,9 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || '127.0.0.1'}`);
 
   try {
-    if (url.pathname === '/asset/content.js' || url.pathname === '/asset/popup.js') {
-      const file = url.pathname.endsWith('content.js') ? 'content.js' : 'popup.js';
+    const assetNames = ['content.js', 'popup.js', 'danmaku.js', 'danmaku-hook.js'];
+    if (url.pathname.startsWith('/asset/') && assetNames.includes(url.pathname.slice('/asset/'.length))) {
+      const file = url.pathname.slice('/asset/'.length);
       const code = await readFile(path.join(distDir, file), 'utf8');
       response.writeHead(200, {
         'Content-Type': 'text/javascript; charset=utf-8',
@@ -251,9 +343,84 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    if (url.pathname === '/aweme/v1/web/danmaku/get_v2/') {
+      const awemeId = url.searchParams.get('aweme_id') || '123456789';
+      response.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      response.end(
+        JSON.stringify({
+          status_code: 0,
+          data: {
+            danmakus: [
+              {
+                danmaku_id: 'dy1',
+                aweme_id: awemeId,
+                user_id: '987654321',
+                text: '抖音弹幕第一条',
+                offset_time: 1200,
+                digg_count: 3,
+                create_time: 1700000000
+              },
+              {
+                danmaku_id: 'dy2',
+                aweme_id: awemeId,
+                user_id: '123456789',
+                text: '抖音弹幕第二条',
+                offset_time: 3400,
+                digg_count: 0,
+                create_time: 1700000100
+              },
+              {
+                danmaku_id: 'dy3',
+                aweme_id: awemeId,
+                user_id: '987654321',
+                text: '同一个发送者的另一条弹幕',
+                offset_time: 5600,
+                digg_count: 1,
+                create_time: 1700000200
+              }
+            ]
+          }
+        })
+      );
+      return;
+    }
+
+    if (url.pathname === '/aweme/v1/web/user/profile/other/') {
+      const uid = url.searchParams.get('user_id') || '987654321';
+      response.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      response.end(
+        JSON.stringify({
+          status_code: 0,
+          user: {
+            uid,
+            sec_uid: `MS4wLjABAAAA_demo_${uid}`,
+            nickname: `抖音用户 ${uid}`,
+            avatar_thumb: { url_list: [fixtures.biliUser.face] }
+          }
+        })
+      );
+      return;
+    }
+
     if (url.pathname === '/favicon.ico') {
       response.writeHead(204);
       response.end();
+      return;
+    }
+
+    if (url.pathname.startsWith('/video/')) {
+      const isDouyin = /^\/video\/\d+/.test(url.pathname);
+      response.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      response.end(danmakuHarnessHtml(isDouyin));
       return;
     }
 
@@ -281,5 +448,7 @@ server.listen(port, '127.0.0.1', () => {
   console.log(`预览地址（已关联）： http://127.0.0.1:${port}/user/testuser?linked=1`);
   console.log(`预览地址（多平台）： http://127.0.0.1:${port}/user/testuser?linked=1&multi=1`);
   console.log(`预览地址（未关联）： http://127.0.0.1:${port}/user/testuser`);
+  console.log(`弹幕预览（抖音）：   http://127.0.0.1:${port}/video/123456789`);
+  console.log(`弹幕预览（B站）：    http://127.0.0.1:${port}/video/BV1xx411c7mD`);
   console.log(`管理页预览：         http://127.0.0.1:${port}/popup`);
 });

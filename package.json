@@ -1,9 +1,9 @@
 {
   "name": "cross-platform-assistant",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "Chrome / Edge MV3 扩展：在抖音博主主页查看手动关联的 B 站账号动态（Vue 3 + Vite）",
+  "description": "Chrome / Edge MV3 扩展：在抖音博主主页查看手动关联的 B 站账号动态，并在抖音 / B 站视频页查看弹幕发送者（Vue 3 + Vite）",
   "scripts": {
     "dev": "node scripts/build.mjs --watch",
     "build": "node scripts/build.mjs",

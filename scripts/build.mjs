@@ -43,6 +43,16 @@ const TARGETS = [
     entry: 'src/popup/main.js',
     name: 'CrossPlatformAssistantPopup',
     fileName: 'popup.js'
+  },
+  {
+    entry: 'src/danmaku/index.js',
+    name: 'CrossPlatformAssistantDanmaku',
+    fileName: 'danmaku.js'
+  },
+  {
+    entry: 'src/danmaku/hook.js',
+    name: 'CrossPlatformAssistantDanmakuHook',
+    fileName: 'danmaku-hook.js'
   }
 ];
 

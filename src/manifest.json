@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "跨平台助手",
-  "version": "0.3.0",
-  "description": "在抖音博主主页一键查看其关联 B 站账号的最新动态，并管理同一位创作者在小红书、微博等平台的主页。",
+  "version": "0.4.0",
+  "description": "在抖音博主主页查看关联 B 站账号动态、管理多平台主页，并支持在抖音 / B 站视频页查看弹幕发送者。",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
@@ -34,6 +34,23 @@
     {
       "matches": ["https://www.douyin.com/*"],
       "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.douyin.com/*",
+        "https://www.bilibili.com/video/*"
+      ],
+      "js": ["danmaku-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.douyin.com/*",
+        "https://www.bilibili.com/video/*"
+      ],
+      "js": ["danmaku.js"],
       "run_at": "document_idle"
     }
   ],
