@@ -2,7 +2,7 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import panelCss from '../content/styles/panel.css?inline';
 import danmakuCss from './styles.css?inline';
-import { getDanmakuContext } from '../shared/danmaku.js';
+import { getDanmakuHoverContext } from '../shared/danmaku.js';
 import { openPanel, setContext } from './composables/useDanmaku.js';
 
 /**
@@ -73,7 +73,7 @@ function boot() {
   }
 
   function sync() {
-    const context = getDanmakuContext(location.href);
+    const context = getDanmakuHoverContext(location.href, document);
     setContext(context);
 
     if (!context) {
@@ -81,13 +81,15 @@ function boot() {
       return;
     }
     mount();
+    return context;
   }
 
   chrome.runtime?.onMessage?.addListener((message, _sender, reply) => {
     if (message?.type !== 'danmaku:open') return;
-    sync();
-    if (app) openPanel();
-    reply({ ok: Boolean(app) });
+    const context = sync();
+    const canOpen = Boolean(context && !context.feed);
+    if (canOpen) openPanel();
+    reply({ ok: canOpen });
   });
 
   setInterval(sync, 600);

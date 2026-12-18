@@ -75,6 +75,17 @@ export function getDanmakuContext(value) {
   return null;
 }
 
+export function getDanmakuHoverContext(value, root) {
+  const context = getDanmakuContext(value);
+  if (context) return context;
+  const url = parseUrl(value, 'https://www.douyin.com');
+  if (url?.hostname === 'www.douyin.com' && (
+    /^\/(?:recommend\/?)?$/.test(url.pathname) ||
+    root?.querySelector('[data-e2e="feed-active-video"] video')
+  )) return { platform: 'douyin', id: '', feed: true };
+  return null;
+}
+
 function firstArray(...candidates) {
   for (const candidate of candidates) {
     if (Array.isArray(candidate)) return candidate;

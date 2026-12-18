@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'vue';
-import { DANMAKU_MESSAGE_SOURCE as source } from '../src/shared/danmaku.js';
+import { DANMAKU_MESSAGE_SOURCE as source, getDanmakuHoverContext } from '../src/shared/danmaku.js';
 
 test('悬停匹配嵌套抖音弹幕，B站只接受与标识一致的 UID', async () => {
   const events = {};
@@ -58,6 +58,24 @@ test('悬停匹配嵌套抖音弹幕，B站只接受与标识一致的 UID', asy
   await viewHoverUser();
   assert.deepEqual(opened, []);
   assert.match(state.hover.error, /不一致/);
+  // 推荐流换片不改 URL，下一条视频的弹幕可能已预加载。
+  setContext(getDanmakuHoverContext('https://www.douyin.com/?recommend=1'));
+  leaf.textContent = '推荐流';
+  const card = { dataset: {} };
+  leaf.closest = selector => selector.includes('data-aweme-id') ? card : null;
+  for (const awemeId of ['111111', '222222']) {
+    send('danmaku', { awemeId, data: { danmakus: [
+      { text: '推荐流', danmaku_id: awemeId, user_id: awemeId, offset_time: 2000 }
+    ] } });
+  }
+  move(3);
+  assert.equal(state.hover.ambiguous, true);
+  for (const id of ['111111', '222222']) {
+    card.dataset.awemeId = id;
+    move(3);
+    assert.equal(state.hover.visible, true);
+    assert.equal(state.hover.userId, id);
+  }
   setContext({ platform: 'bilibili', aid: '123456' });
   send('bili-danmaku-hover', { midHash: '6939dc3c', uid: '123' });
   assert.equal(state.hover.uid, '');

@@ -403,9 +403,19 @@ function normalizeText(value) {
     .trim();
 }
 
+function feedVideoId(element) {
+  const card = element.closest?.('[data-aweme-id], [data-item-id], [data-video-id], [id^="video_"], [data-e2e="feed-active-video"]');
+  const data = card?.dataset;
+  for (const id of [data?.awemeId, data?.itemId, data?.videoId, card?.id?.replace(/^video_/, '')]) {
+    if (/^\d{5,25}$/.test(id)) return id;
+  }
+  const link = card?.querySelector?.('a[href*="/video/"], a[href*="modal_id="]');
+  return link ? parseDouyinVideoId(link.href) : '';
+}
+
 function findDouyinDanmakuAt(clientX, clientY) {
   const containers = document.querySelectorAll(
-    '.danmu, .danmaku, .xgplayer-danmu, xg-danmu, [data-e2e="video-danmaku"], [class*="danmu-item"], [class*="danmaku-item"]'
+    '.danmu, .danmaku, .xgplayer-danmu, xg-danmu, [data-e2e="video-danmaku"], [class*="danmu-item"], [class*="danmaku-item"], [data-danmaku-id], [data-danmu-id]'
   );
   let best = null;
   let bestArea = Infinity;
@@ -426,7 +436,7 @@ function findDouyinDanmakuAt(clientX, clientY) {
     const area = rect.width * rect.height;
     if (area < bestArea) {
       const data = element.closest?.('[data-danmaku-id], [data-danmu-id]')?.dataset;
-      best = { text, id: data?.danmakuId || data?.danmuId || '' };
+      best = { text, id: data?.danmakuId || data?.danmuId || '', element };
       bestArea = area;
     }
   };
@@ -443,18 +453,37 @@ function findDouyinDanmakuAt(clientX, clientY) {
   return best;
 }
 
+function* feedItems(id) {
+  if (id) {
+    yield* douyinCache.get(id)?.values() || [];
+    return;
+  }
+  for (const cache of douyinCache.values()) yield* cache.values();
+}
+
 function findDouyinItemForHover(hit, clientX, clientY) {
-  if (hit.id) return state.items.find(item => item.id === hit.id);
+  const feed = state.context.feed;
+  if (!feed && hit.id) return state.items.find(item => item.id === hit.id);
   const videos = [...document.querySelectorAll('video')];
-  const video = videos.find(element => {
+  const video = hit.element.closest?.('.xgplayer, [data-e2e="feed-active-video"]')?.querySelector?.('video') || videos.find(element => {
     const rect = element.getBoundingClientRect?.();
     return rect && clientX >= rect.left && clientX <= rect.right &&
       clientY >= rect.top && clientY <= rect.bottom;
   }) || videos.find(element => !element.paused) || videos[0];
+  let items = state.items;
+  if (feed) {
+    const id = feedVideoId(hit.element) || (video && feedVideoId(video));
+    // 推荐流会预加载相邻视频，不能直接使用最后收到的响应。
+    items = feedItems(id);
+    if (hit.id) {
+      for (const item of items) if (item.id === hit.id) return item;
+      return null;
+    }
+  }
   if (!Number.isFinite(video?.currentTime)) return null;
   const now = video.currentTime * 1000;
   let match = null;
-  for (const item of state.items) {
+  for (const item of items) {
     const age = now - item.progress;
     if (age < 0 || age > 15000 || normalizeText(item.content) !== hit.text) continue;
     if (match && match.userId !== item.userId) {
